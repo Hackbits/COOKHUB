@@ -6,7 +6,6 @@ import "./main.css";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { SocketProvider } from "@/components/providers/socket-provider";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -34,14 +33,12 @@ export default function RootLayout({
         className={`${dmSans.variable} min-h-screen bg-soft-cream font-sans antialiased`}
         suppressHydrationWarning
       >
-        <SocketProvider>
-          <TooltipProvider>
-            <Header />
-            <main>{children}</main>
-            <Footer />
-            <Analytics />
-          </TooltipProvider>
-        </SocketProvider>
+        <TooltipProvider>
+          <Header />
+          <main>{children}</main>
+          <Footer />
+          <Analytics />
+        </TooltipProvider>
       </body>
     </html>
   );

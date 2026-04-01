@@ -124,19 +124,27 @@ function normalizeRecipe(data: SpoonacularRecipe): ExternalRecipe {
     protein: getNutrient("Protein"),
     carbs: getNutrient("Carbohydrates"),
     fats: getNutrient("Fat"),
-    image: data.image,
+    image:
+      data.image ||
+      "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80",
     tags: [...data.cuisines, ...data.dishTypes, ...data.diets],
     category: data.dishTypes[0] || "Main Course",
     cuisine: data.cuisines[0] || "International",
     ingredients,
     steps,
     author: {
-      name: new URL(
-        data.sourceUrl || "https://spoonacular.com",
-      ).hostname.replace("www.", ""),
-      avatar: `https://ui-avatars.com/api/?name=${data.sourceUrl}&background=random`,
+      name: (() => {
+        try {
+          return new URL(
+            data.sourceUrl || "https://spoonacular.com",
+          ).hostname.replace("www.", "");
+        } catch {
+          return "Spoonacular User";
+        }
+      })(),
+      avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(data.title)}&background=random`,
     },
-    sourceUrl: data.sourceUrl,
+    sourceUrl: data.sourceUrl || "https://spoonacular.com",
     isExternal: true,
   };
 }
@@ -176,16 +184,18 @@ export async function searchExternalRecipes(
   try {
     const params = new URLSearchParams({
       query,
+      titleMatch: query, // FORCE Spoonacular to only return recipes with the query in the title
       number: limit.toString(),
       apiKey: API_KEY,
       addRecipeInformation: "true",
       addRecipeNutrition: "true",
       fillIngredients: "true",
       instructionsRequired: "true",
+      ignorePantry: "true",
     });
 
     const response = await fetch(`${BASE_URL}/complexSearch?${params}`, {
-      next: { revalidate: 3600 }, // Cache for 1 hour
+      cache: "no-store", // Never cache search results across different queries
     });
 
     if (!response.ok) {

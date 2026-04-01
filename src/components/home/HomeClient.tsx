@@ -16,7 +16,9 @@ import {
   Star,
   ThumbsUp,
   MessageCircle,
+  Clock,
 } from "lucide-react";
+import { useSearch } from "@/hooks/useSearch";
 
 interface HomeClientProps {
   initialRecipes: Recipe[];
@@ -31,6 +33,15 @@ export default function HomeClient({
   const [visibleCount, setVisibleCount] = useState(8);
   const [recipes] = useState<Recipe[]>(initialRecipes);
   const [reviews] = useState<Review[]>(initialReviews);
+
+  // Fuse.js-powered instant search for the hero bar
+  const {
+    query: heroQuery,
+    setQuery: setHeroQuery,
+    results: heroResults,
+    source: heroSource,
+    isLoading: heroLoading,
+  } = useSearch({ localRecipes: initialRecipes, minLocalResults: 1 });
 
   return (
     <>
@@ -51,13 +62,74 @@ export default function HomeClient({
                 <span className="text-primary italic">moment</span> and meal.
               </h2>
 
-              <div className="max-w-2xl">
+              <div className="max-w-2xl relative">
                 <SearchBar
                   onSearch={(q) =>
                     router.push(`/discovery?q=${encodeURIComponent(q)}`)
                   }
+                  onQueryChange={setHeroQuery}
+                  searchSource={heroSource}
+                  isSearching={heroLoading}
                   placeholder="What are you craving today?"
                 />
+
+                {/* Instant Fuse.js results dropdown */}
+                {heroQuery && heroResults.length > 0 && (
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-orange-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                    <div className="px-4 py-2 border-b border-gray-100 flex items-center justify-between">
+                      <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                        ⚡ Instant Results
+                      </span>
+                      <Badge className="bg-emerald-100 text-emerald-700 border-0 text-[10px] font-bold">
+                        Smart Match
+                      </Badge>
+                    </div>
+                    {heroResults.slice(0, 5).map((recipe) => (
+                      <button
+                        key={recipe.id}
+                        onClick={() => router.push(`/recipe/${recipe.id}`)}
+                        className="w-full flex items-center gap-4 px-4 py-3 hover:bg-orange-50 transition-colors text-left"
+                      >
+                        <div className="w-12 h-12 rounded-xl overflow-hidden flex-shrink-0 bg-gray-100">
+                          {recipe.image && (
+                            <Image
+                              src={recipe.image}
+                              alt={recipe.title}
+                              width={48}
+                              height={48}
+                              className="object-cover w-full h-full"
+                            />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-bold text-sm text-slate-800 truncate">
+                            {recipe.title}
+                          </p>
+                          <p className="text-xs text-gray-500 flex items-center gap-2">
+                            <span>{recipe.cuisine}</span>
+                            <span>•</span>
+                            <Clock size={10} />
+                            <span>{recipe.time}</span>
+                          </p>
+                        </div>
+                        <ArrowRight
+                          size={16}
+                          className="text-gray-300 flex-shrink-0"
+                        />
+                      </button>
+                    ))}
+                    <button
+                      onClick={() =>
+                        router.push(
+                          `/discovery?q=${encodeURIComponent(heroQuery)}`,
+                        )
+                      }
+                      className="w-full px-4 py-3 text-center text-sm font-bold text-primary hover:bg-primary/5 transition-colors border-t border-gray-100"
+                    >
+                      See all results for &quot;{heroQuery}&quot; →
+                    </button>
+                  </div>
+                )}
               </div>
 
               <p className="mt-4 text-white/80 text-sm font-medium ml-2 flex items-center gap-2">
