@@ -15,7 +15,8 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const results = [];
+    // Use a Map to deduplicate by recipe ID across all sources
+    const seen = new Map();
 
     // Fetch from Community (Firestore)
     if (source === "community" || source === "all") {
@@ -26,16 +27,20 @@ export async function GET(req: NextRequest) {
       const filtered = communityRecipes.filter((r) =>
         r.title.toLowerCase().includes(query.toLowerCase()),
       );
-      results.push(...filtered);
+      for (const r of filtered) {
+        if (!seen.has(r.id)) seen.set(r.id, r);
+      }
     }
 
     // Fetch from Web (Spoonacular)
     if (source === "web" || source === "all") {
       const externalRecipes = await searchExternalRecipes(query);
-      results.push(...externalRecipes);
+      for (const r of externalRecipes) {
+        if (!seen.has(r.id)) seen.set(r.id, r);
+      }
     }
 
-    return NextResponse.json(results);
+    return NextResponse.json(Array.from(seen.values()));
   } catch (error) {
     console.error("Search API Error:", error);
     return NextResponse.json(

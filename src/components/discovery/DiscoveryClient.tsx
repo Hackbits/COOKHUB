@@ -43,6 +43,12 @@ export default function DiscoveryClient({
   const [sortBy, setSortBy] = useState<"rating" | "time" | "reviews">("rating");
   const [savingId, setSavingId] = useState<string | null>(null);
 
+  // Deduplicate initialRecipes by ID in case Firestore returns duplicate docs
+  const uniqueInitialRecipes = useMemo(
+    () => Array.from(new Map(initialRecipes.map((r) => [r.id, r])).values()),
+    [initialRecipes],
+  );
+
   // **Fuse.js + Cascading Search Hook**
   const {
     query: searchQuery,
@@ -54,7 +60,7 @@ export default function DiscoveryClient({
     error: searchError,
     clear: clearSearch,
   } = useSearch({
-    localRecipes: initialRecipes,
+    localRecipes: uniqueInitialRecipes,
     minLocalResults: 3,
     debounceMs: 300,
   });
@@ -76,7 +82,10 @@ export default function DiscoveryClient({
         ? [...searchResults]
         : searchQuery
           ? [] // If searching but no results, show empty
-          : [...initialRecipes];
+          : [...uniqueInitialRecipes];
+
+    // Deduplicate by ID (safety net for merged results from multiple sources)
+    results = Array.from(new Map(results.map((r) => [r.id, r])).values());
 
     // Apply preset filter (from URL)
     if (initialFilter && !searchQuery) {
@@ -132,7 +141,7 @@ export default function DiscoveryClient({
     selectedDifficulty,
     sortBy,
     initialFilter,
-    initialRecipes,
+    uniqueInitialRecipes,
   ]);
 
   const clearAllFilters = () => {
