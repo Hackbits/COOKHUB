@@ -43,11 +43,17 @@ export default function DiscoveryClient({
   const [sortBy, setSortBy] = useState<"rating" | "time" | "reviews">("rating");
   const [savingId, setSavingId] = useState<string | null>(null);
 
-  // Deduplicate initialRecipes by ID in case Firestore returns duplicate docs
-  const uniqueInitialRecipes = useMemo(
-    () => Array.from(new Map(initialRecipes.map((r) => [r.id, r])).values()),
-    [initialRecipes],
-  );
+  // Deduplicate initialRecipes by title (case-insensitive).
+  // Firestore duplicates each get a unique auto-ID, so deduping by ID alone
+  // won't catch them — we must key on the canonical title instead.
+  const uniqueInitialRecipes = useMemo(() => {
+    const seen = new Map<string, Recipe>();
+    for (const r of initialRecipes) {
+      const key = r.title.trim().toLowerCase();
+      if (!seen.has(key)) seen.set(key, r);
+    }
+    return Array.from(seen.values());
+  }, [initialRecipes]);
 
   // **Fuse.js + Cascading Search Hook**
   const {
@@ -84,8 +90,13 @@ export default function DiscoveryClient({
           ? [] // If searching but no results, show empty
           : [...uniqueInitialRecipes];
 
-    // Deduplicate by ID (safety net for merged results from multiple sources)
-    results = Array.from(new Map(results.map((r) => [r.id, r])).values());
+    // Deduplicate by title (safety net — Firestore duplicates have unique IDs)
+    const seenTitles = new Map<string, Recipe>();
+    for (const r of results) {
+      const key = r.title.trim().toLowerCase();
+      if (!seenTitles.has(key)) seenTitles.set(key, r);
+    }
+    results = Array.from(seenTitles.values());
 
     // Apply preset filter (from URL)
     if (initialFilter && !searchQuery) {
